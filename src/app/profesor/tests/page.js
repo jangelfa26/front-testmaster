@@ -1,17 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { obtenerMisTests, eliminarTest, publicarTest, duplicarTest } from '@/servicios/api';
+import { obtenerMisTests, eliminarTest, publicarTest, duplicarTest, descargarPDFDeTest } from '@/servicios/api';
 import Link from 'next/link';
 
 export default function PaginaTestsProfesor() {
-    const [tests, setTests]           = useState([]);
-    const [cargando, setCargando]     = useState(true);
-    const [error, setError]           = useState('');
+    const [tests, setTests]       = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError]       = useState('');
 
-    useEffect(() => {
-        cargarTests();
-    }, []);
+    useEffect(() => { cargarTests(); }, []);
 
     const cargarTests = async () => {
         try {
@@ -107,7 +105,7 @@ export default function PaginaTestsProfesor() {
                                                 {test.tipo}
                                             </span>
                                         </div>
-                                        <span className={`badge rounded-pill`} style={{
+                                        <span className="badge rounded-pill" style={{
                                             background: test.publicado ? '#EAF3DE' : '#f8f9fa',
                                             color: test.publicado ? '#3B6D11' : '#6c757d',
                                             fontWeight: 400, fontSize: 11,
@@ -145,12 +143,22 @@ export default function PaginaTestsProfesor() {
                                                 <i className="bi bi-send me-1"></i>Publicar
                                             </button>
                                         )}
-                                        {test.publicado && (
+                                        {test.publicado && test.formato === 'digital' && (
                                             <Link href={`/profesor/tests/${test.id_test}/asignar`}
                                                   className="btn btn-sm btn-success flex-grow-1"
                                                   style={{ borderRadius: 8 }}>
                                                 <i className="bi bi-send me-1"></i>Asignar
                                             </Link>
+                                        )}
+                                        {test.publicado && test.formato === 'fisico' && (
+                                            <>
+                                                <Link href={`/profesor/tests/${test.id_test}/asignar`}
+                                                      className="btn btn-sm btn-success flex-grow-1"
+                                                      style={{ borderRadius: 8 }}>
+                                                    <i className="bi bi-send me-1"></i>Asignar
+                                                </Link>
+                                                <BtnDescargarPDFProfesor idTest={test.id_test} />
+                                            </>
                                         )}
                                         <button className="btn btn-sm btn-outline-secondary"
                                                 style={{ borderRadius: 8 }}
@@ -170,6 +178,40 @@ export default function PaginaTestsProfesor() {
                     ))}
                 </div>
             )}
+        </div>
+    );
+}
+
+function BtnDescargarPDFProfesor({ idTest }) {
+    const [descargando, setDescargando] = useState(false);
+    const [error, setError]             = useState('');
+
+    const descargar = async () => {
+        setDescargando(true);
+        setError('');
+        try {
+            const respuesta = await descargarPDFDeTest(idTest);
+            window.open(respuesta.data.datos.url, '_blank');
+        } catch {
+            setError('No se pudo descargar el PDF.');
+        } finally {
+            setDescargando(false);
+        }
+    };
+
+    return (
+        <div>
+            <button className="btn btn-sm btn-outline-secondary"
+                    style={{ borderRadius: 8 }}
+                    onClick={descargar}
+                    disabled={descargando}
+                    title="Descargar PDF">
+                {descargando
+                    ? <span className="spinner-border spinner-border-sm"></span>
+                    : <i className="bi bi-download"></i>
+                }
+            </button>
+            {error && <div style={{ fontSize: 11, color: '#8B1A1A', marginTop: 2 }}>{error}</div>}
         </div>
     );
 }
